@@ -3,22 +3,25 @@ Section: xfce
 Priority: optional
 Maintainer: Debian Xfce Maintainers <debian-xfce@lists.debian.org>
 Uploaders: Yves-Alexis Perez <corsac@debian.org>
-Build-Depends: debhelper-compat (= 12),
-               intltool,
+Build-Depends: debhelper-compat (= 13),
+               gettext,
                libcairo2-dev,
-               libexo-2-dev (>= 0.11.0),
-               libgarcon-1-dev (>= 0.2.0),
+               libexo-2-dev,
+               libgarcon-1-dev,
                libgarcon-gtk3-1-dev,
                libglib2.0-dev,
-               libgtk-3-dev (>= 3.22),
-               libnotify-dev (>= 0.4.0),
-               libthunarx-3-dev,
-               libwnck-3-dev (>= 3.14),
-               libxfce4ui-2-dev (>= 4.13.0),
-               libxfce4util-dev (>= 4.13.0),
-               libxfconf-0-dev (>= 4.10.0),
-               xfce4-dev-tools (>= 4.16)
-Standards-Version: 4.5.1
+               libgtk-3-dev,
+               libgtk-layer-shell-dev,
+               libnotify-dev,
+               libthunarx-3-dev (>= 4.17.10~),
+               libxfce4ui-2-dev,
+               libxfce4util-dev,
+               libxfce4windowing-0-dev (>= 4.19.8),
+               libxfconf-0-dev (>= 4.19.3),
+               libyaml-dev,
+               xfce4-dev-tools (>= 4.19)
+Rules-Requires-Root: no
+Standards-Version: 4.7.1
 Homepage: https://docs.xfce.org/xfce/xfdesktop/start
 Vcs-Git: https://salsa.debian.org/xfce-team/desktop/xfdesktop4.git
 Vcs-Browser: https://salsa.debian.org/xfce-team/desktop/xfdesktop4
@@ -42,7 +45,6 @@ Depends: exo-utils,
          xfdesktop4-data (= ${source:Version}),
          ${misc:Depends},
          ${shlibs:Depends}
-Replaces: xfdesktop4-data (<< 4.5.92)
 Recommends: default-dbus-session-bus | dbus-session-bus,
             librsvg2-common,
             tumbler,
