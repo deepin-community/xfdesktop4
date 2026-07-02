@@ -16,7 +16,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
  *
- * Copied, renamed, and hacked to pieces by Brian Tarricone <bjt23@cornell.edu>.
+ * Copied, renamed, and hacked to pieces by Brian Tarricone <brian@tarricone.org>.
  * Original code from Thunar.
  */
 
@@ -66,8 +66,10 @@ enum
 
 
 
-static void xfdesktop_clipboard_manager_class_init        (XfdesktopClipboardManagerClass *klass);
-static void xfdesktop_clipboard_manager_init              (XfdesktopClipboardManager      *manager);
+static void xfdesktop_clipboard_manager_class_init        (gpointer                        g_class,
+                                                           gpointer                        class_data);
+static void xfdesktop_clipboard_manager_init              (GTypeInstance                  *instance,
+                                                           gpointer                        g_class);
 static void xfdesktop_clipboard_manager_finalize          (GObject                        *object);
 static void xfdesktop_clipboard_manager_get_property      (GObject                        *object,
                                                            guint                           prop_id,
@@ -154,12 +156,12 @@ xfdesktop_clipboard_manager_get_type (void)
         sizeof (XfdesktopClipboardManagerClass),
         NULL,
         NULL,
-        (GClassInitFunc) xfdesktop_clipboard_manager_class_init,
+        xfdesktop_clipboard_manager_class_init,
         NULL,
         NULL,
         sizeof (XfdesktopClipboardManager),
         0,
-        (GInstanceInitFunc) xfdesktop_clipboard_manager_init,
+        xfdesktop_clipboard_manager_init,
         NULL,
       };
 
@@ -172,14 +174,15 @@ xfdesktop_clipboard_manager_get_type (void)
 
 
 static void
-xfdesktop_clipboard_manager_class_init (XfdesktopClipboardManagerClass *klass)
+xfdesktop_clipboard_manager_class_init (gpointer g_class,
+                                        gpointer class_data)
 {
   GObjectClass *gobject_class;
 
   /* determine the parent type class */
-  xfdesktop_clipboard_manager_parent_class = g_type_class_peek_parent (klass);
+  xfdesktop_clipboard_manager_parent_class = g_type_class_peek_parent (g_class);
 
-  gobject_class = G_OBJECT_CLASS (klass);
+  gobject_class = G_OBJECT_CLASS (g_class);
   gobject_class->finalize = xfdesktop_clipboard_manager_finalize;
   gobject_class->get_property = xfdesktop_clipboard_manager_get_property;
 
@@ -190,7 +193,7 @@ xfdesktop_clipboard_manager_class_init (XfdesktopClipboardManagerClass *klass)
    * this #XfdesktopClipboardManager can be pasted into the desktop
    * displayed by #XfdesktopIconView.
    **/
-  g_object_class_install_property (gobject_class,
+  g_object_class_install_property (g_class,
                                    PROP_CAN_PASTE,
                                    g_param_spec_boolean ("can-paste", "can-pase", "can-paste",
                                                          FALSE,
@@ -204,7 +207,7 @@ xfdesktop_clipboard_manager_class_init (XfdesktopClipboardManagerClass *klass)
    **/
   manager_signals[CHANGED] =
     g_signal_new (I_("changed"),
-                  G_TYPE_FROM_CLASS (klass),
+                  G_TYPE_FROM_CLASS (g_class),
                   G_SIGNAL_RUN_FIRST,
                   G_STRUCT_OFFSET (XfdesktopClipboardManagerClass, changed),
                   NULL, NULL,
@@ -215,8 +218,11 @@ xfdesktop_clipboard_manager_class_init (XfdesktopClipboardManagerClass *klass)
 
 
 static void
-xfdesktop_clipboard_manager_init (XfdesktopClipboardManager *manager)
+xfdesktop_clipboard_manager_init (GTypeInstance *instance,
+                                  gpointer       g_class)
 {
+  XfdesktopClipboardManager *manager = XFDESKTOP_CLIPBOARD_MANAGER (instance);
+
   manager->x_special_gnome_copied_files = gdk_atom_intern ("x-special/gnome-copied-files", FALSE);
 }
 
@@ -461,46 +467,43 @@ xfdesktop_clipboard_manager_get_callback (GtkClipboard     *clipboard,
                                           gpointer          user_data)
 {
   XfdesktopClipboardManager *manager = XFDESKTOP_CLIPBOARD_MANAGER (user_data);
-  GList                  *file_list = NULL;
-  gchar                  *string_list;
-  gchar                  *data;
-  gchar                 **uris;
 
   g_return_if_fail (GTK_IS_CLIPBOARD (clipboard));
   g_return_if_fail (XFDESKTOP_IS_CLIPBOARD_MANAGER (manager));
   g_return_if_fail (manager->clipboard == clipboard);
 
   /* determine the file list from the icon list */
-  file_list = xfdesktop_file_utils_file_icon_list_to_file_list (manager->files);
-
-  /* determine the string representation of the file list */
-  string_list = xfdesktop_file_utils_file_list_to_string (file_list);
+  GList *file_list = xfdesktop_file_utils_file_icon_list_to_file_list (manager->files);
 
   switch (target_info)
     {
-    case TARGET_TEXT_URI_LIST:
-      uris = xfdesktop_file_utils_file_list_to_uri_array (file_list);
+    case TARGET_TEXT_URI_LIST: {
+      gchar **uris = xfdesktop_file_utils_file_list_to_uri_array (file_list);
       gtk_selection_data_set_uris (selection_data, uris);
       g_strfreev (uris);
       break;
+    }
 
-    case TARGET_GNOME_COPIED_FILES:
-      data = g_strconcat (manager->files_cutted ? "cut\n" : "copy\n", string_list, NULL);
+    case TARGET_GNOME_COPIED_FILES: {
+      const gchar *prefix = manager->files_cutted ? "cut\n" : "copy\n";
+      gsize len = 0;
+      gchar *str = xfdesktop_file_utils_file_list_to_string(file_list, prefix, FALSE, &len);
       gtk_selection_data_set (selection_data,
                               gtk_selection_data_get_target(selection_data),
                               8,
-                              (guchar *) data,
-                              strlen (data));
-      g_free (data);
+                              (guchar *) str,
+                              len);
+      g_free (str);
       break;
+    }
 
-    case TARGET_UTF8_STRING:
-      gtk_selection_data_set (selection_data,
-                              gtk_selection_data_get_target(selection_data),
-                              8,
-                              (guchar *) string_list,
-                              strlen (string_list));
+    case TARGET_UTF8_STRING: {
+      gsize len = 0;
+      gchar *str = xfdesktop_file_utils_file_list_to_string(file_list, NULL, TRUE, &len);
+      gtk_selection_data_set_text(selection_data, str, len);
+      g_free(str);
       break;
+    }
 
     default:
       g_assert_not_reached ();
@@ -508,7 +511,6 @@ xfdesktop_clipboard_manager_get_callback (GtkClipboard     *clipboard,
 
   /* cleanup */
   xfdesktop_file_utils_file_list_free (file_list);
-  g_free (string_list);
 }
 
 
@@ -648,7 +650,7 @@ xfdesktop_clipboard_manager_has_cutted_file (XfdesktopClipboardManager *manager,
                                              const XfdesktopFileIcon       *file)
 {
   g_return_val_if_fail (XFDESKTOP_IS_CLIPBOARD_MANAGER (manager), FALSE);
-  g_return_val_if_fail (XFDESKTOP_IS_FILE_ICON (file), FALSE);
+  g_return_val_if_fail (XFDESKTOP_IS_FILE_ICON((gpointer)file), FALSE);
 
   return (manager->files_cutted && g_list_find (manager->files, file) != NULL);
 }

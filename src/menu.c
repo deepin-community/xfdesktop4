@@ -1,7 +1,7 @@
 /*
  *  xfdesktop - xfce4's desktop manager
  *
- *  Copyright (c) 2004-2008 Brian J. Tarricone <bjt23@cornell.edu>
+ *  Copyright (c) 2004-2008 Brian J. Tarricone <brian@tarricone.org>
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -38,32 +38,28 @@
 
 #include "xfdesktop-common.h"
 #include "menu.h"
-#ifdef USE_DESKTOP_MENU
+#ifdef ENABLE_DESKTOP_MENU
 #include <garcon/garcon.h>
 #include <garcon-gtk/garcon-gtk.h>
 #endif
 
-#ifdef USE_DESKTOP_MENU
+#ifdef ENABLE_DESKTOP_MENU
+static gboolean inited = FALSE;
 static gboolean show_desktop_menu = TRUE;
 static gboolean show_desktop_menu_icons = TRUE;
 static GarconMenu *garcon_menu = NULL;
 #endif
 
-#ifdef USE_DESKTOP_MENU
-static void
-menu_populate(XfceDesktop *desktop,
-              GtkMenuShell *menu,
-              gpointer user_data)
+GtkMenu *
+menu_populate(GtkMenu *menu, gint scale_factor)
 {
-    GtkWidget *mi, *img = NULL;
-    GtkIconTheme *itheme = gtk_icon_theme_get_default();
+#ifdef ENABLE_DESKTOP_MENU
     GtkWidget *desktop_menu = NULL;
-    GList *menu_children;
 
     TRACE("ENTERING");
 
     if(!show_desktop_menu)
-        return;
+        return menu;
 
     /* init garcon environment */
     garcon_set_environment_xdg(GARCON_ENVIRONMENT_XFCE);
@@ -71,53 +67,60 @@ menu_populate(XfceDesktop *desktop,
     if(garcon_menu == NULL) {
         garcon_menu = garcon_menu_new_applications();
     }
-    desktop_menu = garcon_gtk_menu_new (garcon_menu);
+    desktop_menu = g_object_new(GARCON_GTK_TYPE_MENU,
+                                "show-menu-icons", show_desktop_menu_icons,
+                                "menu", garcon_menu,
+                                NULL);
     XF_DEBUG("show desktop menu icons %s", show_desktop_menu_icons ? "TRUE" : "FALSE");
-    garcon_gtk_menu_set_show_menu_icons(GARCON_GTK_MENU(desktop_menu), show_desktop_menu_icons);
 
-    /* check to see if the menu is empty.  if not, add the desktop menu
-    * to a submenu */
-    menu_children = gtk_container_get_children(GTK_CONTAINER(menu));
-    if(menu_children) {
-        g_list_free(menu_children);
+    // If we were provided a menu to populate, add the apps menu to a submenu
+    if (menu != NULL) {
+        GtkIconTheme *itheme = gtk_icon_theme_get_default();
+        GtkWidget *mi;
+
         mi = gtk_separator_menu_item_new();
         gtk_widget_show(mi);
         gtk_menu_shell_append(GTK_MENU_SHELL(menu), mi);
 
-        if(gtk_icon_theme_has_icon(itheme, "applications-other")) {
-            img = gtk_image_new_from_icon_name("applications-other",
-                                            GTK_ICON_SIZE_MENU);
+G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+        mi = gtk_image_menu_item_new_with_mnemonic(_("_Applications"));
+G_GNUC_END_IGNORE_DEPRECATIONS
+        if (gtk_icon_theme_has_icon(itheme, "applications-other")) {
+            GtkWidget *img = gtk_image_new_from_icon_name("applications-other",
+                                                          GTK_ICON_SIZE_MENU);
             gtk_widget_show(img);
+G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+            gtk_image_menu_item_set_image(GTK_IMAGE_MENU_ITEM(mi), img);
+G_GNUC_END_IGNORE_DEPRECATIONS
         }
-
-        mi = xfdesktop_menu_create_menu_item_with_mnemonic(_("_Applications"), img);
-        gtk_widget_show(mi);
-
         gtk_menu_item_set_submenu (GTK_MENU_ITEM(mi), desktop_menu);
+        gtk_widget_show(mi);
+        gtk_menu_shell_append(GTK_MENU_SHELL(menu), mi);
 
-        gtk_menu_shell_append(menu, mi);
+        return menu;
+    } else {
+        return GTK_MENU(desktop_menu);
     }
-    /* just get the menu as a list of toplevel GtkMenuItems instead of
-    * a toplevel menu */
-    else
-    {
-        xfce_gtk_menu_popup_until_mapped(GTK_MENU(desktop_menu), NULL, NULL, NULL, NULL, 3, gtk_get_current_event_time());
-    }
+#else  /* !ENABLE_DESKTOP_MENU */
+    return menu;
+#endif /* ENABLE_DESKTOP_MENU */
 }
-#endif /* USE_DESKTOP_MENU */
 
-#ifdef USE_DESKTOP_MENU
+#ifdef ENABLE_DESKTOP_MENU
 static void
 menu_settings_changed(XfconfChannel *channel,
                       const gchar *property,
                       const GValue *value,
                       gpointer user_data)
 {
-    if(!strcmp(property, "/desktop-menu/show")) {
+    if(!strcmp(property, DESKTOP_MENU_SHOW_PROP)) {
         show_desktop_menu = G_VALUE_TYPE(value)
                             ? g_value_get_boolean(value)
                             : TRUE;
-    } else if(!strcmp(property, "/desktop-menu/show-icons")) {
+        if (!show_desktop_menu) {
+            g_clear_object(&garcon_menu);
+        }
+    } else if(!strcmp(property, DESKTOP_MENU_SHOW_ICONS_PROP)) {
         show_desktop_menu_icons = G_VALUE_TYPE(value)
                                   ? g_value_get_boolean(value)
                                   : TRUE;
@@ -128,13 +131,14 @@ menu_settings_changed(XfconfChannel *channel,
 void
 menu_init(XfconfChannel *channel)
 {
-#ifdef USE_DESKTOP_MENU
-    if(!channel || xfconf_channel_get_bool(channel, "/desktop-menu/show", TRUE))
-    {
+#ifdef ENABLE_DESKTOP_MENU
+    g_return_if_fail(!inited);
+
+    if(!channel || xfconf_channel_get_bool(channel, DESKTOP_MENU_SHOW_PROP, TRUE)) {
         show_desktop_menu = TRUE;
         if(channel) {
             show_desktop_menu_icons = xfconf_channel_get_bool(channel,
-                                                              "/desktop-menu/show-icons",
+                                                              DESKTOP_MENU_SHOW_ICONS_PROP,
                                                               TRUE);
         }
     } else {
@@ -145,20 +149,23 @@ menu_init(XfconfChannel *channel)
         g_signal_connect(G_OBJECT(channel), "property-changed",
                          G_CALLBACK(menu_settings_changed), NULL);
     }
+
+    inited = TRUE;
 #endif
 }
 
 void
-menu_attach(XfceDesktop *desktop)
+menu_cleanup(XfconfChannel *channel)
 {
-#ifdef USE_DESKTOP_MENU
-    DBG("attached default menu");
-    g_signal_connect_after(G_OBJECT(desktop), "populate-root-menu",
-                           G_CALLBACK(menu_populate), NULL);
-#endif /* USE_DESKTOP_MENU */
-}
+#ifdef ENABLE_DESKTOP_MENU
+    if (inited) {
+        g_signal_handlers_disconnect_by_func(channel,
+                                             G_CALLBACK(menu_settings_changed),
+                                             NULL);
 
-void
-menu_cleanup(void)
-{
+        g_clear_object(&garcon_menu);
+
+        inited = FALSE;
+    }
+#endif
 }

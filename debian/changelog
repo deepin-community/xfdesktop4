@@ -1,3 +1,116 @@
+xfdesktop4 (4.20.1-1) unstable; urgency=medium
+
+  * Team upload.
+  * New upstream version 4.20.1.
+  * Update Standards-Version to 4.7.1.
+
+ -- Unit 193 <unit193@debian.org>  Sun, 02 Mar 2025 20:34:59 -0500
+
+xfdesktop4 (4.20.0-1) unstable; urgency=medium
+
+  * New upstream version 4.20.0
+  * Upload to unstable
+
+ -- Yves-Alexis Perez <corsac@debian.org>  Wed, 18 Dec 2024 21:12:09 +0100
+
+xfdesktop4 (4.19.7-1) experimental; urgency=medium
+
+  * Team upload.
+
+  [ Mateusz Łukasik ]
+  * New upstream version 4.19.6.
+  * d/control:
+    - Bump B-D version libxfce4windowing-0-dev to 4.19.8.
+    - Bump B-D version libxfconf-0-dev to 4.19.3
+  * d/docs: Drop TODO file.
+
+  [ Unit 193 ]
+  * New upstream version 4.19.7.
+  * d/control: Add B-D on libyaml-dev.
+
+ -- Unit 193 <unit193@debian.org>  Mon, 02 Dec 2024 02:20:05 -0500
+
+xfdesktop4 (4.19.3-1) experimental; urgency=medium
+
+  * Team upload.
+  * New upstream version 4.19.3.
+  * Update Standards-Version to 4.7.0.
+
+ -- Unit 193 <unit193@debian.org>  Fri, 16 Aug 2024 23:52:01 -0400
+
+xfdesktop4 (4.19.2-1) experimental; urgency=medium
+
+  * Team upload.
+  * New upstream version 4.19.2.
+
+ -- Unit 193 <unit193@debian.org>  Mon, 18 Mar 2024 02:59:06 -0400
+
+xfdesktop4 (4.19.1-1) experimental; urgency=medium
+
+  * Team upload.
+  * New upstream version 4.19.1.
+  * d/control: Update Build-Depends for new version.
+    + gettext, libgtk-layer-shell-dev, libxfce4windowing-0-dev.
+    + Add 4.19 version constraint on xfce4-dev-tools.
+    - intltool, libwnck-3-dev.
+
+ -- Unit 193 <unit193@debian.org>  Thu, 24 Aug 2023 00:54:10 -0400
+
+xfdesktop4 (4.18.1-1) unstable; urgency=medium
+
+  * Team upload.
+  * New upstream version 4.18.1.
+  * Update Standards-Version to 4.6.2.
+
+ -- Unit 193 <unit193@debian.org>  Mon, 30 Jan 2023 04:19:21 -0500
+
+xfdesktop4 (4.18.0-1) unstable; urgency=medium
+
+  * Team upload.
+  * New upstream version 4.18.0.
+  * d/docs, d/rules: Opt-out of trimmed changelogs, install NEWS as changelog.
+
+ -- Unit 193 <unit193@debian.org>  Thu, 15 Dec 2022 18:22:22 -0500
+
+xfdesktop4 (4.17.2-1) experimental; urgency=medium
+
+  * Team upload.
+  * New upstream version 4.17.2.
+
+ -- Unit 193 <unit193@debian.org>  Mon, 05 Dec 2022 02:57:34 -0500
+
+xfdesktop4 (4.17.1-1) experimental; urgency=medium
+
+  * Team upload.
+
+  [ Debian Janitor ]
+  * Remove constraints unnecessary since buster
+
+  [ Unit 193 ]
+  * New upstream version 4.17.1.
+  * d/control: Bump thunar dep to 4.17, drop remaining.
+
+ -- Unit 193 <unit193@debian.org>  Sat, 05 Nov 2022 04:10:36 -0400
+
+xfdesktop4 (4.17.0-1) experimental; urgency=medium
+
+  * Team upload.
+  * New upstream version 4.17.0.
+
+ -- Unit 193 <unit193@debian.org>  Thu, 25 Aug 2022 23:26:26 -0400
+
+xfdesktop4 (4.16.1-1) unstable; urgency=medium
+
+  * Team upload.
+  * New upstream version 4.16.1.
+  * d/control:
+    - Bump DH compat to 13.
+    - R³: no.
+  * d/rules: Drop --as-needed and dh_missing override, as they're now default.
+  * Update Standards-Version to 4.6.1.
+
+ -- Unit 193 <unit193@debian.org>  Tue, 23 Aug 2022 17:59:01 -0400
+
 xfdesktop4 (4.16.0-1) unstable; urgency=medium
 
   * d/control: drop Lionel from uploaders, thanks!
